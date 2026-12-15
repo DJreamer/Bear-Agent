@@ -13,8 +13,6 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-console = Console(highlight=False)
-
 # ─── Basic output ──────────────────────────────────────────
 
 
@@ -22,9 +20,34 @@ def _safe_text(value: object) -> str:
     return str(value).encode("utf-8", errors="replace").decode("utf-8")
 
 
+class _SafeStdout:
+    """Follow redirected stdout and escape text legacy streams cannot encode."""
+
+    def write(self, text: str) -> int:
+        stream = sys.stdout
+        text = _safe_text(text)
+        try:
+            return stream.write(text)
+        except UnicodeEncodeError:
+            encoding = getattr(stream, "encoding", None) or "utf-8"
+            escaped = text.encode(encoding, errors="backslashreplace").decode(encoding)
+            stream.write(escaped)
+            return len(text)
+
+    def flush(self) -> None:
+        sys.stdout.flush()
+
+    def __getattr__(self, name):
+        return getattr(sys.stdout, name)
+
+
+_stdout = _SafeStdout()
+console = Console(file=_stdout, highlight=False)
+
+
 def _safe_stdout_write(text: object) -> None:
-    sys.stdout.write(_safe_text(text))
-    sys.stdout.flush()
+    _stdout.write(_safe_text(text))
+    _stdout.flush()
 
 
 COOKIE_BEAR = r"""

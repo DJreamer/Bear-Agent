@@ -15,9 +15,13 @@ from agents.eval_folding import _run_case, extract_answer, load_cases, main_asyn
 
 
 class FoldingSwitchTests(unittest.TestCase):
+    def setUp(self) -> None:
+        prompt = patch("agents.agent.build_system_prompt", return_value="test system prompt")
+        prompt.start()
+        self.addCleanup(prompt.stop)
+
     def _agent(self, **kwargs) -> Agent:
-        with patch("agents.agent.build_system_prompt", return_value="test system prompt"):
-            return Agent(api_base="http://example.test/v1", api_key="test", **kwargs)
+        return Agent(api_base="http://example.test/v1", api_key="test", **kwargs)
 
     def test_disabled_folding_blocks_all_entry_points(self) -> None:
         agent = self._agent(enable_folding=False, auto_compact_threshold=0.01)

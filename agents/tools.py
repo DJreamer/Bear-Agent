@@ -47,7 +47,10 @@ class FileVersion:
 
     @classmethod
     def from_stat(cls, value: os.stat_result) -> FileVersion:
-        return cls(value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+        # Windows stat/fstat disagree on whether ctime means creation or change
+        # time. Keep identity, size and mtime checks there; retain ctime on POSIX.
+        changed_ns = 0 if os.name == "nt" else value.st_ctime_ns
+        return cls(value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, changed_ns)
 
 
 class _FileResult(ToolResult):
@@ -150,8 +153,7 @@ def _replace_file(path: Path, content: str, expected_version=_UNTRACKED) -> File
             staged_version = FileVersion.from_stat(os.fstat(handle.fileno()))
             if os.name == "nt":
                 # Windows does not generally permit renaming an open file.
-                # Its stat ctime is creation time and survives rename/link, so
-                # retain the observed staging version instead of restatting
+                # Retain the observed staging version instead of restatting
                 # the destination and accidentally adopting an external edit.
                 handle.close()
             if _file_version(path) != expected_version:
@@ -245,7 +247,7 @@ def _edit_file(inp: ToolInput, expected_version=_UNTRACKED) -> str:
         path = _resolve_tool_path(inp["file_path"]).resolve()
         if expected_version is _UNTRACKED:
             expected_version = _file_version(path)
-        content = path.read_text(errors="replace")
+        content = path.read_text(encoding="utf-8", errors="replace")
 
         actual = _find_actual_string(content, inp["old_string"])
         if not actual:
