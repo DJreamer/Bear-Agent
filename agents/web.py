@@ -648,6 +648,14 @@ class WebServer(ThreadingHTTPServer):
 class WebHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionError, TimeoutError):
+            # A browser may close during parsing or while an error reply is sent.
+            # Do not let expected disconnects reach daemon-thread stderr logging.
+            self.close_connection = True
+
     def log_message(self, *_args):
         pass
 
@@ -728,7 +736,7 @@ class WebHandler(BaseHTTPRequestHandler):
             self.send_json(200, self.server.app.call(self.server.app.dispatch("GET", parsed.path)))
         except WebError as exc:
             self.send_json(exc.status, {"error": str(exc)})
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+        except (ConnectionError, TimeoutError):
             self.close_connection = True
         except Exception as exc:
             self.send_json(500, {"error": self.server.app.safe_error(exc)})
@@ -752,7 +760,7 @@ class WebHandler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError):
             self.close_connection = True
             self.send_json(400, {"error": "无效的 JSON 请求。"})
-        except (BrokenPipeError, ConnectionResetError):
+        except (ConnectionError, TimeoutError):
             self.close_connection = True
         except Exception as exc:
             self.send_json(500, {"error": self.server.app.safe_error(exc)})

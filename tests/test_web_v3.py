@@ -3,12 +3,13 @@ import asyncio
 from copy import deepcopy
 import json
 import http.client
+from http.server import BaseHTTPRequestHandler
 import threading
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from agents.web import Conversation, WebApp, WebServer, WEB_TEXT_LIMIT, WEB_TEXT_TRUNCATION
+from agents.web import Conversation, WebApp, WebHandler, WebServer, WEB_TEXT_LIMIT, WEB_TEXT_TRUNCATION
 
 
 def payload(frame):
@@ -130,6 +131,45 @@ class WebRevisionTests(unittest.TestCase):
         view.changed()
         delta = payload(view.stream_updates(revision)[1][0])
         self.assertEqual(delta["changes"], {"error": None, "requests": []})
+
+
+class WebConnectionTests(unittest.TestCase):
+    def test_aborted_stream_releases_client_without_an_error_response(self):
+        for error in (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
+            with self.subTest(error=error):
+                view = SimpleNamespace(condition=threading.Condition(), revision=0, stream_clients=1,
+                                       stream_updates=Mock(return_value=(0, [b"event: state\n\n"])))
+                app = SimpleNamespace(stopping=False, open_stream=Mock(return_value=object()),
+                                      call=Mock(return_value=view), safe_error=Mock(return_value="disconnected"))
+                handler = object.__new__(WebHandler)
+                handler.server = SimpleNamespace(app=app)
+                handler.path = "/api/events?session=conversation"
+                handler.close_connection = False
+                handler.guard = Mock()
+                handler.headers_for = Mock()
+                handler.connection = Mock()
+                handler.wfile = Mock()
+                handler.wfile.write.side_effect = error("client disconnected")
+                handler.send_json = Mock()
+                handler.do_GET()
+                self.assertEqual(view.stream_clients, 0)
+                self.assertTrue(handler.close_connection)
+                handler.send_json.assert_not_called()
+
+    def test_connection_errors_during_request_parsing_or_error_reply_are_normal(self):
+        for error in (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
+            with self.subTest(error=error):
+                handler = object.__new__(WebHandler)
+                handler.close_connection = False
+                with patch.object(BaseHTTPRequestHandler, "handle", side_effect=error("client disconnected")):
+                    handler.handle()
+                self.assertTrue(handler.close_connection)
+
+    def test_unexpected_handler_errors_are_not_silenced(self):
+        handler = object.__new__(WebHandler)
+        with patch.object(BaseHTTPRequestHandler, "handle", side_effect=RuntimeError("unexpected")):
+            with self.assertRaisesRegex(RuntimeError, "unexpected"):
+                handler.handle()
 
 
 class WebHttpStreamTests(unittest.TestCase):
