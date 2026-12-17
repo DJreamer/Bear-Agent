@@ -172,8 +172,6 @@ python -m agents.main --help
 
 ## 项目架构
 
-![BearCode 总体架构](wiki/assets/architecture/01-overall-architecture.svg)
-
 核心运行链路：
 
 ```text
@@ -231,7 +229,6 @@ BearCode/
 ├── paper/README.md                # 参考论文的原始来源链接
 ├── docs/                          # Web 使用与运行可靠性说明
 ├── tests/                         # Python 回归测试
-├── wiki/                          # 项目文档中心
 ├── Dockerfile
 ├── .env.example                  # 模型配置模板
 ├── requirements.lock             # 固定版本依赖，安装时使用
@@ -239,7 +236,7 @@ BearCode/
 └── README.md
 ```
 
-会话、记忆、第三方 Skills、评测轨迹、完整数据集和下载的 PDF 保留在本地，不随源码发布。公开仓库提供 `code_review` 示例；按需将 `examples/skills/code_review/` 复制到 `.bear/skills/code_review/` 后即可作为项目级 Skill 使用。更多说明见 [GitHub 上传范围](docs/github-upload.md)和 [评测数据准备](data/README.md)。
+会话、记忆、第三方 Skills、评测轨迹、完整数据集、下载的 PDF 和 `wiki/` 目录保留在本地，不随源码发布。公开仓库提供 `code_review` 示例；按需将 `examples/skills/code_review/` 复制到 `.bear/skills/code_review/` 后即可作为项目级 Skill 使用。更多说明见 [GitHub 上传范围](docs/github-upload.md)和 [评测数据准备](data/README.md)。
 
 ## Skills 自进化
 
@@ -384,7 +381,7 @@ Session、Skill 统计、来源索引和评测状态使用临时文件原子替�
 
 ## 折叠对照评测
 
-BearCode 早期自行试跑折叠评测时，得到的数据偏低。因此，Wiki 中用于说明 GAIA / HLE 指标和记忆折叠消融的 `53.3%`、`20.2%`、`44.7%` **直接复用 [DeepAgent 论文](https://arxiv.org/abs/2510.21618)的结果**，用于展示论文方法的量化参照。仓库保留评测入口和最小样例；完整数据需按 [数据说明](data/README.md) 在本地另行准备。
+BearCode 早期自行试跑折叠评测时，得到的数据偏低。作为量化参照，GAIA / HLE 指标和记忆折叠消融的 `53.3%`、`20.2%`、`44.7%` **直接引用 [DeepAgent 论文](https://arxiv.org/abs/2510.21618)的结果**，不代表 BearCode 的实测成绩。仓库保留评测入口和最小样例；完整数据需按 [数据说明](data/README.md) 在本地另行准备。
 
 先校验案例，再运行同题的折叠开启/关闭对照。运行命令会调用模型；结果会保存逐题答案、判分、折叠前后的轨迹和汇总。
 
@@ -395,11 +392,11 @@ python -m agents.eval_folding --cases data/folding_eval_smoke.jsonl --output .be
 
 评测入口默认采用参考 DeepAgent 源码的三路并行记忆生成（事件、工作、工具）和每题最多 3 次折叠；可通过 `--fold-memory-mode single_json`、`--max-fold-limit N` 做本项目内部对照。`--fold-after-turn` 是 BearCode 为短样例增加的固定触发，不是论文原始触发方式。此入口的工具环境与判分器仍不同于论文，生成的分数不能直接对标论文表格。
 
-汇总只对两组都完成、开启组确实折叠、关闭组未折叠且题目工具需求已审核的配对计算正确率；无效配对和原因保留在 `summary.json`。原始 GAIA/HLE 题目需先逐题审核所需工具并整理为带 `required_tools` 的 JSONL，文本题也可能需要当前入口不具备的联网能力。`review_queue.jsonl` 保存需人工复核的预测，详情见 Wiki。
+汇总只对两组都完成、开启组确实折叠、关闭组未折叠且题目工具需求已审核的配对计算正确率；无效配对和原因保留在 `summary.json`。原始 GAIA/HLE 题目需先逐题审核所需工具并整理为带 `required_tools` 的 JSONL，文本题也可能需要当前入口不具备的联网能力。`review_queue.jsonl` 保存需人工复核的预测。
 
 为避免单次模型回复过长，评测默认将主模型每次回复限制为 2048 token，可用 `--max-output-tokens` 调整；`--max-cost` 是回复完成后的估算检查，不能代替单次输出上限。
 
-样例仅用于确认评测链路；论文数字的出处、自行评测方式和结果口径见 [Wiki 评测部分](wiki/折叠评测部分.md)及 [项目评测.md](项目评测.md)。
+样例仅用于确认评测链路；论文数字的出处、自行评测方式和结果口径见 [项目评测](项目评测.md)。
 
 ## 开发验证
 
@@ -431,11 +428,7 @@ node --test web/tests/*.test.mjs
 - [运行可靠性与 Skills 发布流程](docs/runtime-hardening.md)
 - [GitHub 上传范围与首次上传步骤](docs/github-upload.md)
 - [评测数据准备](data/README.md)与 [参考论文来源](paper/README.md)
-- [从 0 到 1 学习了解项目](wiki/从0到1学习了解项目.md)
-- [架构设计](wiki/架构设计.md)
-- [核心源码阅读指南](wiki/核心源码阅读指南.md)
-- [技术亮点](wiki/技术亮点.md)
-- [Skills 自进化逻辑与实现思路](wiki/Skills自进化逻辑与实现思路.md)
+- [项目评测说明](项目评测.md)
 
 ## 来源与许可
 

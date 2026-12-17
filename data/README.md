@@ -8,7 +8,7 @@
 python -m agents.eval_folding --cases data/folding_eval_smoke.jsonl --output .bear/folding-eval/smoke-check --validate-only
 ```
 
-实际模型评测会产生 API 费用，操作和工具能力限制见 [折叠评测说明](../wiki/折叠评测部分.md)。输出目录必须尚不存在；再次执行时更换目录名。
+实际模型评测会产生 API 费用，操作和工具能力限制见 [项目评测说明](../项目评测.md)。输出目录必须尚不存在；再次执行时更换目录名。
 
 ## 可选的本地数据
 

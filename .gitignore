@@ -265,9 +265,8 @@ secrets.*.json
 /paper/*
 !/paper/README.md
 
-# Personal notes and temporary development summaries (kept locally)
-/wiki/简历包装.md
-/wiki/未包装的简历.md
+# Local wiki, personal notes and temporary development summaries
+/wiki/
 /项目优化检查与本轮修改总结.md
 /docs/local/
 
